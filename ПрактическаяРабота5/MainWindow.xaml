@@ -5,9 +5,10 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:ПрактическаяРабота5"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
-        <Grid x:Name="gameBoard" Width="400" Height="400">
+        Title="MainWindow" Height="700" Width="860">
+    <Grid Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}">
+        <Viewbox Margin="16">
+            <Grid x:Name="gameBoard" Width="400" Height="400">
             <Grid.RowDefinitions>
                 <RowDefinition/>
                 <RowDefinition Height="1*"/>
@@ -101,5 +102,6 @@
             <Grid Background="#FF9A6400" Width="50" Height="50" Grid.Column="4" Grid.Row="7" MouseDown="SelectTile"/>
             <Grid Background="#FF9A6400" Width="50" Height="50" Grid.Column="6" Grid.Row="7" MouseDown="SelectTile"/>
         </Grid>
+    </Viewbox>
     </Grid>
 </Window>

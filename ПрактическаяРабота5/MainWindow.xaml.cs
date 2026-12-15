@@ -1,201 +1,149 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
 using System.Windows.Shapes;
 using ПрактическаяРабота5.Classes;
 
 namespace ПрактическаяРабота5
 {
-    /// <summary>
-    /// Логика взаимодействия для MainWindow.xaml
-    /// </summary>
     public partial class MainWindow : Window
     {
-        public List<Pawn> Pawns = new List<Pawn>();
-        public List<Bishop> Bishops = new List<Bishop>();
-        public static MainWindow mainWindow;
+        private readonly List<Figure> figures = new List<Figure>();
+        private Figure selected;
+        private bool blackTurn;
+        private readonly System.Random random = new System.Random();
+
         public MainWindow()
         {
             InitializeComponent();
-            mainWindow = this;
-            Pawns.Add(new Classes.Pawn(0, 1, false));
-            Pawns.Add(new Classes.Pawn(1, 1, false));
-            Pawns.Add(new Classes.Pawn(2, 1, false));
-            Pawns.Add(new Classes.Pawn(3, 1, false));
-            Pawns.Add(new Classes.Pawn(4, 1, false));
-            Pawns.Add(new Classes.Pawn(5, 1, false));
-            Pawns.Add(new Classes.Pawn(6, 1, false));
-            Pawns.Add(new Classes.Pawn(7, 1, false));
-            // Добавление чёрных пешек
-            Pawns.Add(new Classes.Pawn(0, 6, true));
-            Pawns.Add(new Classes.Pawn(1, 6, true));
-            Pawns.Add(new Classes.Pawn(2, 6, true));
-            Pawns.Add(new Classes.Pawn(3, 6, true));
-            Pawns.Add(new Classes.Pawn(4, 6, true));
-            Pawns.Add(new Classes.Pawn(5, 6, true));
-            Pawns.Add(new Classes.Pawn(6, 6, true));
-            Pawns.Add(new Classes.Pawn(7, 6, true));
-            CreateFigure();
-
-
-            Bishops.Add(new Classes.Bishop(6, 0, false));
-            Bishops.Add(new Classes.Bishop(1, 0, false));
-            Bishops.Add(new Classes.Bishop(6, 7, true));
-            Bishops.Add(new Classes.Bishop(1, 7, true));
-            CreateFigureBishop();
+            foreach (bool black in new[] { false, true })
+            {
+                for (int x = 0; x < 8; x++)
+                    CreateFigure(new Pawn(this, x, black ? 1 : 6, black));
+                foreach (int x in new[] { 2, 5 })
+                    CreateFigure(new Bishop(this, x, black ? 0 : 7, black));
+            }
+            ComputerMove();
         }
 
-        //public void SelectTitle(object sender, MouseButtonEventArgs e)
-        //{
-        //    Grid Tile = sender as Grid;
-
-        //    // Получаем координаты выбранного тайла
-        //    int X = Grid.GetColumn(Tile);
-        //    int Y = Grid.GetRow(Tile);
-
-        //    // Получаем выбранную пешку
-        //    Classes.Pawn SelectPawn = Pawns.Find(x => x.Seйlect == true);
-
-        //    // Если выбранная пешка присутствует
-        //    if (SelectPawn != null)
-        //    {
-        //        // Перемещаем пешку на выбранный тайл
-        //        SelectPawn.Transform(X, Y);
-        //    }
-        //}
-
-        public void OnSelect(Classes.Pawn SelectPawn)
+        public Figure At(int x, int y)
         {
-            foreach (Classes.Pawn Pawn in Pawns)
-            {
-                if (Pawn != SelectPawn)
-                    if (Pawn.Select)
-                        Pawn.SelectFigure(null, null);
-            }
-        }
-        public void OnSelectBishop(Classes.Bishop SelectBishop)
-        {
-            foreach (Classes.Bishop Bishop in Bishops)
-            {
-                if (Bishop != SelectBishop)
-                    if (Bishop.Select)
-                        Bishop.SelectFigure(null, null);
-            }
+            return figures.Find(f => f.X == x && f.Y == y);
         }
 
-        public void CreateFigureBishop()
+        public void RemoveFigure(Figure figure)
         {
-            // Перебираем коллекцию пешек
-            foreach (Classes.Bishop Bishop in Bishops)
-            {
-                // Создаём элемент Grid, с размерами тайла
-                Bishop.Figure = new Grid()
-                {
-                    Width = 50,
-                    Height = 50
-                };
-                // В зависимости от цвета пешки, указываем ей изображение
-                if (Bishop.Black)
-                    Bishop.Figure.Background = new ImageBrush(new BitmapImage(new Uri(@"pack://application:,,,/Images/Pawn(black).png")));
-                else
-                    Bishop.Figure.Background = new ImageBrush(new BitmapImage(new Uri(@"pack://application:,,,/Images/Pawn.png")));
-                // Перемещаем пешку на указанную позицию/стартовую позицию
-                Grid.SetColumn(Bishop.Figure, Bishop.X);
-                Grid.SetRow(Bishop.Figure, Bishop.Y);
-                // Подписываемся на событие нажатия на пешку
-                Bishop.Figure.MouseDown += Bishop.SelectFigure;
-                // Добавляем на интерфейс созданную пешку
-                gameBoard.Children.Add(Bishop.Figure);
-            }
+            figures.Remove(figure);
+            gameBoard.Children.Remove(figure.View);
         }
 
-        public void CreateFigure()
+        private void CreateFigure(Figure figure)
         {
-            // Перебираем коллекцию пешек
-            foreach (Classes.Pawn Pawn in Pawns)
+            figures.Add(figure);
+            Grid view = new Grid { Background = Brushes.Transparent };
+            figure.View = view;
+            if (figure is Pawn)
+                view.Background = PawnImage(figure, false);
+            else
             {
-                // Создаём элемент Grid, с размерами тайла
-                Pawn.Figure = new Grid()
-                {
-                    Width = 50,
-                    Height = 50
-                };
-                // В зависимости от цвета пешки, указываем ей изображение
-                if (Pawn.Black)
-                    Pawn.Figure.Background = new ImageBrush(new BitmapImage(new Uri(@"pack://application:,,,/Images/Pawn(black).png")));
-                else
-                    Pawn.Figure.Background = new ImageBrush(new BitmapImage(new Uri(@"pack://application:,,,/Images/Pawn.png")));
-                // Перемещаем пешку на указанную позицию/стартовую позицию
-                Grid.SetColumn(Pawn.Figure, Pawn.X);
-                Grid.SetRow(Pawn.Figure, Pawn.Y);
-                // Подписываемся на событие нажатия на пешку
-                Pawn.Figure.MouseDown += Pawn.SelectFigure;
-                // Добавляем на интерфейс созданную пешку
-                gameBoard.Children.Add(Pawn.Figure);
+                AddBishop(view, "♝", figure.Black ? Brushes.Black : Brushes.White);
+                if (!figure.Black) AddBishop(view, "♗", Brushes.Black);
             }
+            Grid.SetColumn(view, figure.X);
+            Grid.SetRow(view, figure.Y);
+            view.MouseDown += figure.SelectFigure;
+            gameBoard.Children.Add(view);
+        }
+
+        private static ImageBrush PawnImage(Figure figure, bool selected)
+        {
+            string file = selected ? "Pawn(select)" : figure.Black ? "Pawn(black)" : "Pawn";
+            var uri = new System.Uri("pack://application:,,,/images/" + file + ".png");
+            return new ImageBrush(new BitmapImage(uri));
+        }
+
+        private static void AddBishop(Grid view, string symbol, Brush color)
+        {
+            view.Children.Add(new TextBlock {
+                Text = symbol, FontFamily = new FontFamily("Segoe UI Symbol"),
+                FontSize = 37, HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center, Foreground = color
+            });
+        }
+
+        public void OnSelect(Figure figure)
+        {
+            if (selected != null && selected.Black != figure.Black)
+            {
+                TryMove(figure.X, figure.Y);
+                return;
+            }
+            if (!blackTurn || !figure.Black) return;
+            bool cancel = selected == figure;
+            ClearSelection();
+            if (cancel) return;
+            selected = figure;
+            selected.View.Background = selected is Pawn ? (Brush)PawnImage(selected, true) : Brushes.Gold;
+            for (int x = 0; x < 8; x++)
+                for (int y = 0; y < 8; y++)
+                    if (figure.CanMove(x, y)) DrawDot(x, y, At(x, y) != null);
         }
 
         private void SelectTile(object sender, MouseButtonEventArgs e)
         {
-            MainWindow.mainWindow.ClearDots();
-            Grid Tile = sender as Grid;
-
-            // Получаем координаты выбранного тайла
-            int X = Grid.GetColumn(Tile);
-            int Y = Grid.GetRow(Tile);
-
-            // Получаем выбранную пешку
-            Classes.Pawn SelectPawn = Pawns.Find(x => x.Select == true);
-
-            // Если выбранная пешка присутствует
-            if (SelectPawn != null)
-            {
-                // Перемещаем пешку на выбранный тайл
-                SelectPawn.Transform(X, Y);
-            }
-
-            Classes.Bishop SelectBishop = Bishops.Find(x => x.Select == true);
-            if (SelectBishop != null)
-            {
-                SelectBishop.Transform(X, Y);
-            }
+            Grid tile = (Grid)sender;
+            TryMove(Grid.GetColumn(tile), Grid.GetRow(tile));
         }
-        // 1. Очищает все кружочки с доски
-        public void ClearDots()
+
+        private void TryMove(int x, int y)
         {
-            var dots = gameBoard.Children.OfType<System.Windows.Shapes.Ellipse>().ToList();
-            foreach (var dot in dots)
-            {
+            if (selected == null || !selected.CanMove(x, y)) return;
+            selected.Transform(x, y);
+            blackTurn = !blackTurn;
+            ClearSelection();
+            if (!blackTurn) ComputerMove();
+        }
+
+        private void ComputerMove()
+        {
+            // Сначала выбираем взятие, при равном счёте предпочитаем центр.
+            var moves = from piece in figures
+                        where !piece.Black
+                        from x in Enumerable.Range(0, 8)
+                        from y in Enumerable.Range(0, 8)
+                        where piece.CanMove(x, y)
+                        let target = At(x, y)
+                        let score = (target is Bishop ? 30 : target != null ? 10 : 0)
+                            - System.Math.Abs(3.5 - x) - System.Math.Abs(3.5 - y)
+                        orderby score descending, random.Next()
+                        select new { piece, x, y };
+            var move = moves.FirstOrDefault();
+            if (move == null) return;
+            ClearSelection();
+            selected = move.piece;
+            TryMove(move.x, move.y);
+        }
+
+        private void ClearSelection()
+        {
+            if (selected != null)
+                selected.View.Background = selected is Pawn ? (Brush)PawnImage(selected, false) : Brushes.Transparent;
+            selected = null;
+            foreach (var dot in gameBoard.Children.OfType<Ellipse>().ToList())
                 gameBoard.Children.Remove(dot);
-            }
         }
 
-        // 2. Рисует кружочек в нужной клетке
-        public void DrawDot(int x, int y, bool isEnemy)
+        private void DrawDot(int x, int y, bool enemy)
         {
-            System.Windows.Shapes.Ellipse dot = new System.Windows.Shapes.Ellipse();
-            dot.Width = 20;
-            dot.Height = 20;
-            // Если враг - красный, если пусто - зеленый
-            dot.Fill = isEnemy ? System.Windows.Media.Brushes.Red : System.Windows.Media.Brushes.LimeGreen;
-            dot.Opacity = 0.6;
-            // Чтобы кружок не мешал кликать по клетке
-            dot.IsHitTestVisible = false;
-
-            // Выравниваем по центру клетки
-            dot.HorizontalAlignment = System.Windows.HorizontalAlignment.Center;
-            dot.VerticalAlignment = System.Windows.VerticalAlignment.Center;
-
+            var dot = new Ellipse {
+                Width = enemy ? 46 : 17, Height = enemy ? 46 : 17,
+                Stroke = enemy ? Brushes.Red : Brushes.Green, StrokeThickness = enemy ? 4 : 1,
+                Fill = enemy ? Brushes.Transparent : Brushes.LimeGreen, IsHitTestVisible = false
+            };
             Grid.SetColumn(dot, x);
             Grid.SetRow(dot, y);
             gameBoard.Children.Add(dot);
