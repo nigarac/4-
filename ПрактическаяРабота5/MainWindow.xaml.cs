@@ -15,6 +15,8 @@ namespace ПрактическаяРабота5
         private readonly List<Figure> figures = new List<Figure>();
         private Figure selected;
         private bool blackTurn;
+        private readonly System.Windows.Threading.DispatcherTimer computerTimer =
+            new System.Windows.Threading.DispatcherTimer { Interval = System.TimeSpan.FromMilliseconds(700) };
         private readonly System.Random random = new System.Random();
 
         public MainWindow()
@@ -27,7 +29,13 @@ namespace ПрактическаяРабота5
                 foreach (int x in new[] { 2, 5 })
                     CreateFigure(new Bishop(this, x, black ? 0 : 7, black));
             }
-            ComputerMove();
+            computerTimer.Tick += (sender, e) =>
+            {
+                computerTimer.Stop();
+                ComputerMove();
+            };
+            Loaded += (sender, e) => computerTimer.Start();
+            Closed += (sender, e) => computerTimer.Stop();
         }
 
         public Figure At(int x, int y)
@@ -105,7 +113,7 @@ namespace ПрактическаяРабота5
             selected.Transform(x, y);
             blackTurn = !blackTurn;
             ClearSelection();
-            if (!blackTurn) ComputerMove();
+            if (!blackTurn) computerTimer.Start();
         }
 
         private void ComputerMove()
